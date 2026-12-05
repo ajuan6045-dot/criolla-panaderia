@@ -55,10 +55,10 @@ LOGO_H = (
     if (IMG_DIR / "logo-horizontal-azul.svg").exists()
     else img_uri("logo-horizontal-crema.svg", recolor_to="#6E90AA")
 )
-LOGO_HERO = (
-    img_uri("logo-azul.svg")
-    if (IMG_DIR / "logo-azul.svg").exists()
-    else img_uri("logo-crema.svg", recolor_to="#6E90AA")
+LOGO_VERT = (
+    img_uri("logo-vertical-azul.svg")
+    if (IMG_DIR / "logo-vertical-azul.svg").exists()
+    else None
 )
 ISO_AZUL, ISO_CREMA, MOGOLLA = img_uri("isotipo-azul.svg"), img_uri("isotipo-crema.svg"), img_uri("mogolla.png")
 
@@ -106,8 +106,14 @@ CSS = """
 .chip{display:inline-block;margin:26px 10px 0 0;padding:9px 22px;border-radius:999px;font-family:var(--disp);font-weight:700;
   border:2px solid var(--blue);color:var(--blue)}
 .chip.off{opacity:.55}
-.hero-logo{display:flex;align-items:center;justify-content:center;padding:0;background:transparent;border:0;box-shadow:none}
-.hero-logo img{display:block;width:100%;max-width:360px;height:auto;object-fit:contain;filter:none}
+.hero-logo{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:0;background:transparent;border:0;box-shadow:none}
+.hero-logo img.vert{display:block;width:100%;max-width:340px;height:auto;object-fit:contain;filter:none}
+.hero-logo img.iso{display:block;width:clamp(125px,18vw,175px);height:auto;object-fit:contain;filter:none;margin-bottom:10px}
+.hero-brand{font-family:var(--disp);font-weight:700;color:var(--blue);font-size:clamp(3.2rem,6vw,4.8rem);
+  line-height:.95;letter-spacing:.01em}
+.hero-sub{font-family:var(--txt);font-style:italic;color:var(--blue);font-size:clamp(1.65rem,3vw,2.35rem);
+  line-height:1.1;letter-spacing:.08em;margin-top:4px}
 .sec{padding:clamp(44px,7vw,88px) 0}
 .mog{background:var(--khaki)}.mog .h1{color:var(--flesh);font-size:clamp(2rem,4.6vw,3.4rem)}.mog .sub{color:#2b2418;margin-top:14px}
 .mog-grid{display:grid;grid-template-columns:1fr 280px;gap:40px;align-items:center}
@@ -161,8 +167,8 @@ a.card:hover{transform:translateY(-4px);box-shadow:0 18px 36px -20px rgba(110,14
   font-family:var(--disp);font-weight:700;font-size:.95rem;text-decoration:none!important;opacity:.92}
 .pie .ig-pie:hover{opacity:1;text-decoration:underline!important}
 @media(max-width:820px){.hero-grid,.mog-grid{grid-template-columns:1fr}.hero-logo{order:-1}
-  .hero-logo img{max-width:230px}.mog-ico{max-width:220px}.hdr img{height:44px;width:auto}
-  .nav-item{padding:0 18px;font-size:.95rem}}
+  .hero-logo img.vert{max-width:230px}.hero-logo img.iso{width:120px}.mog-ico{max-width:220px}
+  .hdr img{height:44px;width:auto}.nav-item{padding:0 18px;font-size:.95rem}}
 """
 
 
@@ -212,13 +218,20 @@ h('<nav class="nav-wrap" aria-label="Navegación principal"><div class="nav-pill
 
 # ═══ INICIO ═══
 if pagina == "inicio":
+    hero_logo_html = (
+        f'<img class="vert" src="{LOGO_VERT}" alt="Criolla panadería">'
+        if LOGO_VERT
+        else f'<img class="iso" src="{ISO_AZUL}" alt="Criolla panadería">'
+             '<div class="hero-brand">Criolla</div>'
+             '<div class="hero-sub">panadería</div>'
+    )
     h('<section class="hero"><div class="cx hero-grid"><div>',
       '<div class="eyebrow">Es hora de un pan a la Criolla</div>',
       '<div class="h1">Hacemos pan a nuestra propia manera.</div>',
       '<div class="lead">Pan de masa madre a un precio accesible, aliñado con productos naturales para ofrecer '
       'texturas y sabores que se alejan de lo europeo. Porque el pan es de todxs, todos los días.</div>',
       '<span class="chip off">Domicilios · Pronto</span></div>',
-      f'<div class="hero-logo"><img src="{LOGO_HERO}" alt="Criolla panadería"></div></div></section>')
+      f'<div class="hero-logo">{hero_logo_html}</div></div></section>')
     h('<section class="sec mog"><div class="cx mog-grid"><div><div class="h1">Mogolla a la Criolla</div>',
       '<div class="sub">En Criolla, las mogollas son la base. Tienen un proceso de fermentación de 24 horas y un '
       'horneo de 2. Aseguramos que una mordida es el balance perfecto entre suavidad y naturalidad.</div></div>',
