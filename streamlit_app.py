@@ -61,8 +61,8 @@ def buscar_asset(*stems: str) -> str | None:
 
 
 # Activos oficiales (Manual de imagen Criolla Panadería):
-# - Sobre fondos claros (#FFEDD1, #D1EBFF, #FFFFFF): versión positiva en Shadow Blue (#6E90AA)
-# - Sobre fondos oscuros (#6E90AA, #BFAB8C): versión negativa en Flesh (#FFEDD1)
+# - Sobre fondos claros (Water #D1EBFF, Flesh #FFEDD1, #FFFFFF): versión positiva en Shadow Blue (#6E90AA)
+# - Sobre fondos oscuros (Shadow Blue #6E90AA, Khaki #BFAB8C): versión negativa en Flesh (#FFEDD1)
 LOGO_HORIZ_FILE = buscar_asset("logo-horizontal-azul")
 LOGO_MASTER_FILE = buscar_asset("logo-master-azul", "logo-master", "logo-vertical-azul", "logo-vertical")
 ISO_AZUL = img_uri("isotipo-azul.svg")    # Positivo (contorno #6E90AA)
@@ -92,12 +92,12 @@ ESPIGA_SVG = (
 # Manual de marca:
 # Principales: Shadow Blue #6E90AA · Flesh #FFEDD1
 # Secundarios: Khaki #BFAB8C · Water #D1EBFF
-# Tipografía: Berlin Sans FB Demi (respaldo Baloo 2 / Cabin) · Century Gothic (respaldo Poppins / Didact Gothic)
+# Tipografías explícitas: Cabin (títulos) · Century Gothic (subtítulos y cuerpos de texto)
 CSS = """
-@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Cabin:wght@600;700&family=Didact+Gothic&family=Poppins:ital,wght@0,400;1,400&display=swap');
-@font-face{font-family:'Criolla Display';font-weight:700;
-  src:local('Berlin Sans FB Demi'),local('BerlinSansFB-Demi'),url(/app/static/fonts/cabin-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:'Criolla Texto';font-weight:400;
+@import url('https://fonts.googleapis.com/css2?family=Cabin:ital,wght@0,500;0,600;0,700;1,500&family=Didact+Gothic&display=swap');
+@font-face{font-family:'Criolla Cabin';font-weight:700;
+  src:url(/app/static/fonts/cabin-latin-700-normal.woff2) format('woff2'),local('Cabin Bold'),local('Cabin')}
+@font-face{font-family:'Criolla Gothic';font-weight:400;
   src:local('Century Gothic'),local('CenturyGothic'),url(/app/static/fonts/didact-gothic-latin-400-normal.woff2) format('woff2')}
 :root{
   --flesh:#FFEDD1;
@@ -105,10 +105,9 @@ CSS = """
   --blue:#6E90AA;
   --water:#D1EBFF;
   --ink:#2B2B2B;
-  --disp:'Berlin Sans FB Demi','Berlin Sans FB','Criolla Display','Cabin',sans-serif;
-  --logo-disp:'Berlin Sans FB Demi','Berlin Sans FB','Baloo 2','Criolla Display',sans-serif;
-  --txt:'Century Gothic','Criolla Texto','Didact Gothic',sans-serif;
-  --logo-sub:'Century Gothic','Poppins','Criolla Texto','Didact Gothic',sans-serif;
+  --disp:'Cabin','Criolla Cabin',sans-serif;
+  --txt:'Century Gothic','CenturyGothic','Criolla Gothic','Didact Gothic',sans-serif;
+  --brand:'Berlin Sans FB Demi','Berlin Sans FB','Cabin','Criolla Cabin',sans-serif;
 }
 html{scroll-behavior:smooth}
 #MainMenu,footer,[data-testid="stHeader"],[data-testid="stToolbar"],[data-testid="stDecoration"]{display:none!important}
@@ -116,8 +115,8 @@ html{scroll-behavior:smooth}
 .block-container{padding:0!important;max-width:100%!important}
 [data-testid="stVerticalBlock"]{gap:0!important}
 
-/* ── Encabezado con logo alineado a la izquierda en positivo (#6E90AA) y área de respeto ── */
-.hdr{background:var(--flesh);display:flex;justify-content:center;padding:30px 16px 12px}
+/* ── Encabezado color Water (#D1EBFF) con logo positivo (#6E90AA) y área de respeto ── */
+.hdr{background:var(--water);display:flex;justify-content:center;padding:30px 16px 12px}
 .logo-horiz{
   display:inline-flex;align-items:center;gap:16px;padding:18px 24px;
   color:var(--blue);filter:none;user-select:none
@@ -125,20 +124,21 @@ html{scroll-behavior:smooth}
 .logo-horiz img.file{height:62px;width:auto;max-width:86vw;object-fit:contain;display:block;filter:none}
 .logo-horiz img.iso{height:58px;width:auto;object-fit:contain;display:block;filter:none;flex-shrink:0}
 .logo-horiz .stack{display:flex;flex-direction:column;align-items:center;line-height:1}
-.logo-horiz .brand{font-family:var(--logo-disp);font-weight:700;font-size:2.4rem;color:var(--blue);line-height:.9;letter-spacing:.01em}
-.logo-horiz .sub{font-family:var(--logo-sub);font-style:italic;font-size:1.08rem;color:var(--blue);line-height:1.1;letter-spacing:.08em;margin-top:3px}
+.logo-horiz .brand{font-family:var(--brand);font-weight:700;font-size:2.4rem;color:var(--blue);line-height:.9;letter-spacing:.01em}
+.logo-horiz .sub{font-family:var(--txt);font-style:italic;font-size:1.08rem;color:var(--blue);line-height:1.1;letter-spacing:.08em;margin-top:3px}
 
-/* ── Pestañas instantáneas (st.tabs) estilizadas como cápsula flotante y SIN línea roja ── */
-[data-testid="stTabs"]{background:var(--flesh)}
+/* ── Navegación instantánea sobre el banner Water (#D1EBFF), estética y SIN línea roja ── */
+[data-testid="stTabs"],
+[data-testid="stTabs"] [data-baseweb="tabs"]{background:var(--water)!important}
 [data-testid="stTabs"] [role="tablist"]{
   background:#fff!important;
   width:fit-content!important;
   max-width:calc(100% - 32px)!important;
-  margin:18px auto 28px!important;
+  margin:18px auto 30px!important;
   padding:6px!important;
   border-radius:999px!important;
-  border:1.5px solid rgba(110,144,170,.24)!important;
-  box-shadow:0 14px 30px -18px rgba(110,144,170,.6)!important;
+  border:1.5px solid rgba(110,144,170,.26)!important;
+  box-shadow:0 14px 30px -18px rgba(110,144,170,.55)!important;
   justify-content:center!important;
   align-items:center!important;
   gap:6px!important;
@@ -150,6 +150,8 @@ html{scroll-behavior:smooth}
 [data-testid="stTabs"] [role="tablist"] [aria-hidden="true"],
 [data-testid="stTabs"] [data-baseweb="tabs"] > div:empty,
 [data-testid="stTabs"] [data-baseweb="tabs"] > [aria-hidden="true"],
+[data-testid="stTabs"] [data-baseweb="tab-highlight"],
+[data-testid="stTabs"] [data-baseweb="tab-border"],
 [data-baseweb="tab-highlight"],
 [data-baseweb="tab-border"]{
   display:none!important;visibility:hidden!important;opacity:0!important;
@@ -172,7 +174,7 @@ html{scroll-behavior:smooth}
 [data-testid="stTabs"] [role="tab"] *{
   font-family:var(--disp)!important;font-weight:700!important;font-size:1.02rem!important;color:inherit!important
 }
-[data-testid="stTabs"] [role="tab"]:hover{background:var(--water)!important;color:var(--blue)!important}
+[data-testid="stTabs"] [role="tab"]:hover{background:var(--flesh)!important;color:var(--blue)!important}
 [data-testid="stTabs"] [role="tab"][aria-selected="true"]{
   background:var(--blue)!important;
   color:var(--flesh)!important;
@@ -185,19 +187,20 @@ html{scroll-behavior:smooth}
   to{opacity:1;transform:translateY(0)}
 }
 [data-testid="stTabs"] [role="tabpanel"]{
+  background:var(--flesh)!important;
   padding:0!important;
-  border-top:1.5px solid rgba(110,144,170,.16);
-  animation:criollaFade .22s cubic-bezier(.22,1,.36,1);
+  border-top:1.5px solid rgba(110,144,170,.2);
+  animation:criollaFade .2s cubic-bezier(.22,1,.36,1);
 }
 
-/* ── Contenedor y tipografía base ── */
+/* ── Contenedor y tipografía: Cabin para títulos, Century Gothic para subtítulos y textos ── */
 .cx{width:100%;max-width:1120px;margin:0 auto;padding:0 clamp(18px,4vw,40px);box-sizing:border-box}
-.h1{font-family:var(--disp);font-weight:700;color:var(--blue);line-height:1.06}
-.eyebrow{font-family:var(--disp);font-weight:700;color:var(--blue);letter-spacing:.14em;text-transform:uppercase;
-  font-size:.84rem;margin-bottom:14px;opacity:.85}
+.h1{font-family:var(--disp);font-weight:700;color:var(--blue);line-height:1.08}
+.eyebrow{font-family:var(--txt);font-weight:700;color:var(--blue);letter-spacing:.14em;text-transform:uppercase;
+  font-size:.86rem;margin-bottom:14px;opacity:.9}
 .lead,.sub-txt{font-family:var(--txt);font-size:1.08rem;line-height:1.75;max-width:36em;color:var(--ink)}
 
-/* ── Hero + Logo Máster vertical (proporción 1:2 exacta, Shadow Blue #6E90AA, sin cuadrado) ── */
+/* ── Hero + Logo Máster vertical (Shadow Blue #6E90AA, sin recuadro, con área de respeto) ── */
 .hero{padding:clamp(38px,7vw,84px) 0}
 .hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:clamp(28px,5vw,64px);align-items:center}
 .hero .h1{font-size:clamp(2.25rem,5.2vw,3.95rem)}
@@ -206,7 +209,7 @@ html{scroll-behavior:smooth}
 .chip{display:inline-flex;align-items:center;padding:9px 22px;border-radius:999px;font-family:var(--disp);font-weight:700;
   font-size:.96rem;border:2px solid var(--blue);color:var(--blue)!important;text-decoration:none!important;transition:background .2s,color .2s}
 .chip.cta{background:var(--blue);color:var(--flesh)!important}
-.chip.cta:hover{background:#5d7f99;border-color:#5d7f99}
+.chip.cta:hover{background:var(--water);color:var(--blue)!important;border-color:var(--blue)}
 .chip.off{opacity:.58;cursor:default}
 
 .logo-master{
@@ -217,11 +220,11 @@ html{scroll-behavior:smooth}
 .logo-master img.file{display:block;width:100%;height:auto;object-fit:contain;filter:none}
 .logo-master img.iso{display:block;width:50%;height:auto;object-fit:contain;filter:none;margin-bottom:10px}
 .logo-master .brand{
-  font-family:var(--logo-disp);font-weight:700;color:var(--blue);
+  font-family:var(--brand);font-weight:700;color:var(--blue);
   font-size:clamp(4rem,6.8vw,5.6rem);line-height:.92;letter-spacing:.005em;white-space:nowrap
 }
 .logo-master .sub{
-  font-family:var(--logo-sub);font-style:italic;font-weight:400;color:var(--blue);
+  font-family:var(--txt);font-style:italic;font-weight:400;color:var(--blue);
   font-size:clamp(1.75rem,3vw,2.45rem);line-height:1.1;letter-spacing:.05em;margin-top:4px;white-space:nowrap
 }
 
@@ -242,7 +245,7 @@ html{scroll-behavior:smooth}
 .val.water{background:var(--water)}
 .val img{height:64px;width:auto;object-fit:contain;margin-bottom:18px;display:block}
 .val .h3{font-family:var(--disp);font-weight:700;color:var(--blue);font-size:1.35rem;margin-bottom:10px}
-.val .p{line-height:1.65;color:var(--ink)}
+.val .p{font-family:var(--txt);line-height:1.65;color:var(--ink)}
 
 /* ── Franja Editorial (Water #D1EBFF + Espiga Khaki #BFAB8C) ── */
 .story-strip{background:var(--water);padding:clamp(34px,5vw,56px) 0}
@@ -253,24 +256,24 @@ html{scroll-behavior:smooth}
 
 /* ── Sedes con mapas interactivos + Instagram ── */
 .sedes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;margin-top:34px}
-.sede{background:#fff;border-radius:28px;overflow:hidden;border:1.5px solid rgba(110,144,170,.16);
+.sede{background:#fff;border-radius:28px;overflow:hidden;border:1.5px solid rgba(110,144,170,.18);
   box-shadow:0 16px 36px -24px rgba(110,144,170,.75);display:flex;flex-direction:column}
 .sede iframe{width:100%;height:280px;border:0;display:block}
 .sede-info{padding:22px 24px 24px;display:flex;flex-direction:column;gap:8px;flex:1}
-.sede-info .h3{font-family:var(--disp);font-weight:700;color:var(--blue);font-size:1.3rem}
-.sede-info .dir{font-size:1rem;line-height:1.5;color:var(--ink)}
+.sede-info .h3{font-family:var(--disp);font-weight:700;color:var(--blue);font-size:1.3rem;letter-spacing:.02em}
+.sede-info .dir{font-family:var(--txt);font-size:1rem;line-height:1.5;color:var(--ink)}
 .sede-btn{display:inline-block;align-self:flex-start;margin-top:8px;padding:9px 20px;border-radius:999px;
   font-family:var(--disp);font-weight:700;font-size:.92rem;background:var(--flesh);color:var(--blue)!important;
   text-decoration:none!important;transition:background .2s,color .2s}
 .sede-btn:hover{background:var(--blue);color:var(--flesh)!important}
 
 .social-box{background:#fff;border-radius:32px;padding:clamp(30px,5vw,50px);text-align:center;margin-top:42px;
-  border:1.5px solid rgba(110,144,170,.16)}
+  border:1.5px solid rgba(110,144,170,.18)}
 .social-box .h2{font-family:var(--disp);font-weight:700;color:var(--blue);font-size:clamp(1.6rem,3.4vw,2.35rem)}
 .social-box .sub-txt{margin:10px auto 18px}
 .ig-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:24px}
 .ig-tag{padding:6px 14px;border-radius:999px;background:var(--water);color:var(--blue);
-  font-family:var(--disp);font-weight:700;font-size:.86rem}
+  font-family:var(--txt);font-weight:700;font-size:.86rem}
 .ig-btn{display:inline-flex;align-items:center;gap:10px;padding:12px 28px;border-radius:999px;background:var(--blue);
   color:var(--flesh)!important;font-family:var(--disp);font-weight:700;font-size:1.05rem;text-decoration:none!important;
   transition:transform .2s,box-shadow .2s}
@@ -294,7 +297,7 @@ a.card:hover{transform:translateY(-4px);box-shadow:0 18px 36px -20px rgba(110,14
 .card img.ph{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
 .card .cap{padding:16px 20px 20px}
 .card .n{font-family:var(--disp);font-weight:700;color:var(--blue);font-size:1.2rem}
-.card .d{font-size:.95rem;margin-top:4px;line-height:1.5;color:var(--ink)}
+.card .d{font-family:var(--txt);font-size:.95rem;margin-top:4px;line-height:1.5;color:var(--ink)}
 .ico{aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;background:var(--water)}
 .ico img{display:block;width:42%;height:auto;object-fit:contain;opacity:.9}
 
@@ -308,7 +311,7 @@ a.card:hover{transform:translateY(-4px);box-shadow:0 18px 36px -20px rgba(110,14
 .pie{background:var(--blue);color:var(--flesh);padding:38px 0;text-align:center}
 .pie img{height:58px;width:auto;object-fit:contain;display:block;margin:0 auto 12px;filter:none}
 .pie .t{font-family:var(--disp);font-weight:700;font-size:1.15rem}
-.pie .c{font-size:.9rem;opacity:.9;margin-top:6px}
+.pie .c{font-family:var(--txt);font-size:.9rem;opacity:.9;margin-top:6px}
 .pie .ig-pie{display:inline-flex;align-items:center;gap:7px;margin-top:16px;color:var(--flesh)!important;
   font-family:var(--disp);font-weight:700;font-size:.96rem;text-decoration:none!important;opacity:.95}
 .pie .ig-pie:hover{opacity:1;text-decoration:underline!important}
@@ -347,7 +350,7 @@ def esc(x: str) -> str:
 
 
 def render_logo_horizontal() -> str:
-    """Logo alineado a la izquierda en positivo (#6E90AA) sobre fondo claro (#FFEDD1)."""
+    """Logo alineado a la izquierda en positivo (#6E90AA) sobre fondo Water (#D1EBFF)."""
     if LOGO_HORIZ_FILE:
         inner = f'<img class="file" src="{LOGO_HORIZ_FILE}" alt="Criolla panadería">'
     else:
@@ -360,7 +363,7 @@ def render_logo_horizontal() -> str:
 
 
 def render_logo_master() -> str:
-    """Logo Máster vertical en positivo (#6E90AA) sobre fondo claro (#FFEDD1), sin recuadro."""
+    """Logo Máster vertical en positivo (#6E90AA) sobre fondo Flesh (#FFEDD1), sin recuadro."""
     if LOGO_MASTER_FILE:
         inner = f'<img class="file" src="{LOGO_MASTER_FILE}" alt="Criolla panadería">'
     else:
@@ -389,10 +392,10 @@ def mapa_sede(titulo: str, direccion: str) -> str:
 
 st.markdown(f"<style>{CSS}{OFF}</style>", unsafe_allow_html=True)
 
-# ═══ ENCABEZADO ═══
+# ═══ ENCABEZADO (WATER #D1EBFF) ═══
 h(f'<header class="hdr">{render_logo_horizontal()}</header>')
 
-# ═══ NAVEGACIÓN INSTANTÁNEA (0ms, sin recargar la página ni línea roja) ═══
+# ═══ NAVEGACIÓN INSTANTÁNEA (sin recargar la página ni línea roja) ═══
 t_inicio, t_galeria, t_dom = st.tabs(["Inicio", "Galería", "Domicilios"])
 
 # ═══ INICIO ═══
@@ -450,8 +453,8 @@ with t_inicio:
     )
 
     sedes = [
-        ("Sede Calle 67", "Cl. 67 #65a 28, Bogotá"),
-        ("Sede Carrera 25", "Cra. 25 #70 - 66, Bogotá"),
+        ("SEDE J.J VARGAS", "Cl. 67 #65a 28, Bogotá"),
+        ("SEDE ALCAZARES", "Cra. 25 #70 - 66, Bogotá"),
     ]
     h(
         '<section id="sedes" class="sec"><div class="cx">',
