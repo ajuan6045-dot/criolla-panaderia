@@ -35,7 +35,7 @@ MIME_TYPES = {
 
 @cache
 def img_uri(name: str) -> str:
-    """Incrusta la imagen como data URI sin distorsionar su proporción original."""
+    """Incrusta la imagen como data URI conservando su proporción exacta."""
     f = IMG_DIR / name
     if not f.exists():
         return S + "img/" + name
@@ -51,19 +51,20 @@ def img_uri(name: str) -> str:
     return f"data:{mime};base64," + base64.b64encode(data).decode()
 
 
-def buscar_asset(stem: str) -> str | None:
-    """Si existe un archivo exportado con ese nombre (svg/png/webp), lo retorna como data URI."""
-    for ext in (".svg", ".png", ".webp"):
-        if (IMG_DIR / f"{stem}{ext}").exists():
-            return img_uri(f"{stem}{ext}")
+def buscar_asset(*stems: str) -> str | None:
+    """Detecta automáticamente un archivo exportado (svg/png/webp) en static/img/."""
+    for stem in stems:
+        for ext in (".svg", ".png", ".webp"):
+            if (IMG_DIR / f"{stem}{ext}").exists():
+                return img_uri(f"{stem}{ext}")
     return None
 
 
 # Activos oficiales (Manual de imagen Criolla Panadería):
-# - Sobre fondos claros (#FFEDD1, #D1EBFF, #FFFFFF): SIEMPRE versión positiva en Shadow Blue (#6E90AA)
-# - Sobre fondos oscuros (#6E90AA, #BFAB8C): SIEMPRE versión negativa en Flesh (#FFEDD1)
+# - Sobre fondos claros (#FFEDD1, #D1EBFF, #FFFFFF): versión positiva en Shadow Blue (#6E90AA)
+# - Sobre fondos oscuros (#6E90AA, #BFAB8C): versión negativa en Flesh (#FFEDD1)
 LOGO_HORIZ_FILE = buscar_asset("logo-horizontal-azul")
-LOGO_VERT_FILE = buscar_asset("logo-vertical-azul")
+LOGO_MASTER_FILE = buscar_asset("logo-master-azul", "logo-master", "logo-vertical-azul", "logo-vertical")
 ISO_AZUL = img_uri("isotipo-azul.svg")    # Positivo (contorno #6E90AA)
 ISO_CREMA = img_uri("isotipo-crema.svg")  # Negativo (relleno #FFEDD1)
 MOGOLLA = img_uri("mogolla.png")
@@ -91,9 +92,9 @@ ESPIGA_SVG = (
 # Manual de marca:
 # Principales: Shadow Blue #6E90AA · Flesh #FFEDD1
 # Secundarios: Khaki #BFAB8C · Water #D1EBFF
-# Tipografía: Berlin Sans FB Demi (respaldo Cabin Bold) · Century Gothic (respaldo Didact Gothic)
+# Tipografía: Berlin Sans FB Demi (respaldo Baloo 2 / Cabin) · Century Gothic (respaldo Poppins / Didact Gothic)
 CSS = """
-@import url('https://fonts.googleapis.com/css2?family=Cabin:wght@600;700&family=Didact+Gothic&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Cabin:wght@600;700&family=Didact+Gothic&family=Poppins:ital,wght@0,400;1,400&display=swap');
 @font-face{font-family:'Criolla Display';font-weight:700;
   src:local('Berlin Sans FB Demi'),local('BerlinSansFB-Demi'),url(/app/static/fonts/cabin-latin-700-normal.woff2) format('woff2')}
 @font-face{font-family:'Criolla Texto';font-weight:400;
@@ -104,8 +105,10 @@ CSS = """
   --blue:#6E90AA;
   --water:#D1EBFF;
   --ink:#2B2B2B;
-  --disp:'Criolla Display','Berlin Sans FB Demi','Cabin',sans-serif;
-  --txt:'Criolla Texto','Century Gothic','Didact Gothic',sans-serif;
+  --disp:'Berlin Sans FB Demi','Berlin Sans FB','Criolla Display','Cabin',sans-serif;
+  --logo-disp:'Berlin Sans FB Demi','Berlin Sans FB','Baloo 2','Criolla Display',sans-serif;
+  --txt:'Century Gothic','Criolla Texto','Didact Gothic',sans-serif;
+  --logo-sub:'Century Gothic','Poppins','Criolla Texto','Didact Gothic',sans-serif;
 }
 html{scroll-behavior:smooth}
 #MainMenu,footer,[data-testid="stHeader"],[data-testid="stToolbar"],[data-testid="stDecoration"]{display:none!important}
@@ -113,30 +116,79 @@ html{scroll-behavior:smooth}
 .block-container{padding:0!important;max-width:100%!important}
 [data-testid="stVerticalBlock"]{gap:0!important}
 
-/* ── Encabezado con área de respeto (mín. 1 unidad "a" alrededor del logo) ── */
-.hdr{background:var(--flesh);display:flex;justify-content:center;padding:28px 16px 14px}
+/* ── Encabezado con logo alineado a la izquierda en positivo (#6E90AA) y área de respeto ── */
+.hdr{background:var(--flesh);display:flex;justify-content:center;padding:30px 16px 12px}
 .logo-horiz{
   display:inline-flex;align-items:center;gap:16px;padding:18px 24px;
-  text-decoration:none!important;color:var(--blue)!important;filter:none
+  color:var(--blue);filter:none;user-select:none
 }
 .logo-horiz img.file{height:62px;width:auto;max-width:86vw;object-fit:contain;display:block;filter:none}
-.logo-horiz img.iso{height:60px;width:auto;object-fit:contain;display:block;filter:none;flex-shrink:0}
+.logo-horiz img.iso{height:58px;width:auto;object-fit:contain;display:block;filter:none;flex-shrink:0}
 .logo-horiz .stack{display:flex;flex-direction:column;align-items:center;line-height:1}
-.logo-horiz .brand{font-family:var(--disp);font-weight:700;font-size:2.35rem;color:var(--blue);line-height:.92;letter-spacing:.01em}
-.logo-horiz .sub{font-family:var(--txt);font-style:italic;font-size:1.12rem;color:var(--blue);line-height:1.1;letter-spacing:.08em;margin-top:3px}
+.logo-horiz .brand{font-family:var(--logo-disp);font-weight:700;font-size:2.4rem;color:var(--blue);line-height:.9;letter-spacing:.01em}
+.logo-horiz .sub{font-family:var(--logo-sub);font-style:italic;font-size:1.08rem;color:var(--blue);line-height:1.1;letter-spacing:.08em;margin-top:3px}
 
-/* ── Menú de navegación flotante (sin línea roja y con mayor separación del banner) ── */
-.nav-wrap{background:var(--flesh);display:flex;justify-content:center;padding:18px 16px 28px;
-  border-bottom:1.5px solid rgba(110,144,170,.18)}
-.nav-pill{display:inline-flex;align-items:center;gap:6px;background:#fff;padding:6px;border-radius:999px;
-  border:1.5px solid rgba(110,144,170,.24);box-shadow:0 14px 30px -18px rgba(110,144,170,.6)}
-.nav-item{display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 28px;border-radius:999px;
-  font-family:var(--disp);font-weight:700;font-size:1.02rem;color:var(--blue)!important;text-decoration:none!important;
-  transition:background .2s,color .2s,transform .15s}
-.nav-item:hover{background:var(--water)}
-.nav-item.active{background:var(--blue);color:var(--flesh)!important;
-  box-shadow:0 8px 18px -10px rgba(110,144,170,.9)}
-.nav-item.off{pointer-events:none;opacity:.42}
+/* ── Pestañas instantáneas (st.tabs) estilizadas como cápsula flotante y SIN línea roja ── */
+[data-testid="stTabs"]{background:var(--flesh)}
+[data-testid="stTabs"] [role="tablist"]{
+  background:#fff!important;
+  width:fit-content!important;
+  max-width:calc(100% - 32px)!important;
+  margin:18px auto 28px!important;
+  padding:6px!important;
+  border-radius:999px!important;
+  border:1.5px solid rgba(110,144,170,.24)!important;
+  box-shadow:0 14px 30px -18px rgba(110,144,170,.6)!important;
+  justify-content:center!important;
+  align-items:center!important;
+  gap:6px!important;
+  overflow:visible!important;
+}
+[data-testid="stTabs"] [role="tablist"]::before,
+[data-testid="stTabs"] [role="tablist"]::after,
+[data-testid="stTabs"] [role="tablist"] div:empty,
+[data-testid="stTabs"] [role="tablist"] [aria-hidden="true"],
+[data-testid="stTabs"] [data-baseweb="tabs"] > div:empty,
+[data-testid="stTabs"] [data-baseweb="tabs"] > [aria-hidden="true"],
+[data-baseweb="tab-highlight"],
+[data-baseweb="tab-border"]{
+  display:none!important;visibility:hidden!important;opacity:0!important;
+  height:0!important;width:0!important;background:transparent!important;border:0!important
+}
+[data-testid="stTabs"] [role="tab"]{
+  height:42px!important;
+  padding:0 28px!important;
+  border-radius:999px!important;
+  background:transparent!important;
+  color:var(--blue)!important;
+  border:0!important;
+  border-bottom:0!important;
+  box-shadow:none!important;
+  outline:none!important;
+  transition:background .2s ease,color .2s ease,box-shadow .2s ease!important;
+}
+[data-testid="stTabs"] [role="tab"]::before,
+[data-testid="stTabs"] [role="tab"]::after{display:none!important;content:none!important}
+[data-testid="stTabs"] [role="tab"] *{
+  font-family:var(--disp)!important;font-weight:700!important;font-size:1.02rem!important;color:inherit!important
+}
+[data-testid="stTabs"] [role="tab"]:hover{background:var(--water)!important;color:var(--blue)!important}
+[data-testid="stTabs"] [role="tab"][aria-selected="true"]{
+  background:var(--blue)!important;
+  color:var(--flesh)!important;
+  border:0!important;
+  border-bottom:0!important;
+  box-shadow:0 8px 18px -10px rgba(110,144,170,.9)!important;
+}
+@keyframes criollaFade{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+[data-testid="stTabs"] [role="tabpanel"]{
+  padding:0!important;
+  border-top:1.5px solid rgba(110,144,170,.16);
+  animation:criollaFade .22s cubic-bezier(.22,1,.36,1);
+}
 
 /* ── Contenedor y tipografía base ── */
 .cx{width:100%;max-width:1120px;margin:0 auto;padding:0 clamp(18px,4vw,40px);box-sizing:border-box}
@@ -145,28 +197,33 @@ html{scroll-behavior:smooth}
   font-size:.84rem;margin-bottom:14px;opacity:.85}
 .lead,.sub-txt{font-family:var(--txt);font-size:1.08rem;line-height:1.75;max-width:36em;color:var(--ink)}
 
-/* ── Hero (Logo máster vertical en Shadow Blue #6E90AA, sin cuadrado y con área de respeto) ── */
+/* ── Hero + Logo Máster vertical (proporción 1:2 exacta, Shadow Blue #6E90AA, sin cuadrado) ── */
 .hero{padding:clamp(38px,7vw,84px) 0}
-.hero-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:clamp(28px,5vw,68px);align-items:center}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:clamp(28px,5vw,64px);align-items:center}
 .hero .h1{font-size:clamp(2.25rem,5.2vw,3.95rem)}
 .hero .lead{margin-top:20px}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
 .chip{display:inline-flex;align-items:center;padding:9px 22px;border-radius:999px;font-family:var(--disp);font-weight:700;
-  font-size:.96rem;border:2px solid var(--blue);color:var(--blue);text-decoration:none!important;transition:background .2s,color .2s}
+  font-size:.96rem;border:2px solid var(--blue);color:var(--blue)!important;text-decoration:none!important;transition:background .2s,color .2s}
 .chip.cta{background:var(--blue);color:var(--flesh)!important}
 .chip.cta:hover{background:#5d7f99;border-color:#5d7f99}
 .chip.off{opacity:.58;cursor:default}
 
 .logo-master{
   display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
-  padding:28px 24px;background:transparent;border:0;box-shadow:none
+  width:clamp(260px,34vw,380px);margin:0 auto;padding:28px 20px;
+  background:transparent;border:0;box-shadow:none;user-select:none
 }
-.logo-master img.file{display:block;width:100%;max-width:340px;height:auto;object-fit:contain;filter:none}
-.logo-master img.iso{display:block;width:clamp(140px,19vw,186px);height:auto;object-fit:contain;filter:none;margin-bottom:12px}
-.logo-master .brand{font-family:var(--disp);font-weight:700;color:var(--blue);
-  font-size:clamp(3.6rem,6.4vw,5.2rem);line-height:.9;letter-spacing:.01em}
-.logo-master .sub{font-family:var(--txt);font-style:italic;color:var(--blue);
-  font-size:clamp(1.75rem,3.1vw,2.5rem);line-height:1.12;letter-spacing:.08em;margin-top:6px}
+.logo-master img.file{display:block;width:100%;height:auto;object-fit:contain;filter:none}
+.logo-master img.iso{display:block;width:50%;height:auto;object-fit:contain;filter:none;margin-bottom:10px}
+.logo-master .brand{
+  font-family:var(--logo-disp);font-weight:700;color:var(--blue);
+  font-size:clamp(4rem,6.8vw,5.6rem);line-height:.92;letter-spacing:.005em;white-space:nowrap
+}
+.logo-master .sub{
+  font-family:var(--logo-sub);font-style:italic;font-weight:400;color:var(--blue);
+  font-size:clamp(1.75rem,3vw,2.45rem);line-height:1.1;letter-spacing:.05em;margin-top:4px;white-space:nowrap
+}
 
 /* ── Sección Mogolla (Secundario Khaki #BFAB8C + Flesh #FFEDD1) ── */
 .sec{padding:clamp(46px,7vw,88px) 0}
@@ -178,7 +235,7 @@ html{scroll-behavior:smooth}
 .mog-ico{background:var(--flesh);border-radius:50%;aspect-ratio:1;display:flex;align-items:center;justify-content:center}
 .mog-ico img{display:block;width:62%;height:auto;object-fit:contain}
 
-/* ── Valores / Propósito (Blanco interior con acentos Flesh y Water según manual pág. 10) ── */
+/* ── Valores / Propósito (Blanco interior con acentos Flesh y Water según manual) ── */
 .sec-white{background:#fff}
 .vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;margin-top:34px}
 .val{background:var(--flesh);border-radius:28px;padding:30px 26px}
@@ -187,7 +244,7 @@ html{scroll-behavior:smooth}
 .val .h3{font-family:var(--disp);font-weight:700;color:var(--blue);font-size:1.35rem;margin-bottom:10px}
 .val .p{line-height:1.65;color:var(--ink)}
 
-/* ── Franja Editorial (Water #D1EBFF + Espiga Khaki #BFAB8C, inspirada en pág. 2) ── */
+/* ── Franja Editorial (Water #D1EBFF + Espiga Khaki #BFAB8C) ── */
 .story-strip{background:var(--water);padding:clamp(34px,5vw,56px) 0}
 .story-inner{display:grid;grid-template-columns:88px 1fr;gap:28px;align-items:center}
 .espiga{width:76px;height:auto;display:block;margin:0 auto}
@@ -263,15 +320,21 @@ a.card:hover{transform:translateY(-4px);box-shadow:0 18px 36px -20px rgba(110,14
 @media(max-width:820px){
   .hero-grid,.mog-grid,.story-inner{grid-template-columns:1fr;text-align:left}
   .story-inner{text-align:center}
-  .logo-master{order:-1;padding:18px 12px}
-  .logo-master img.iso{width:132px}
+  .logo-master{order:-1;width:min(280px,82vw);padding:16px 12px}
   .mog-ico{max-width:220px;margin:0 auto}
   .logo-horiz img.iso{height:46px}
-  .logo-horiz .brand{font-size:1.85rem}
+  .logo-horiz .brand{font-size:1.9rem}
   .logo-horiz .sub{font-size:.92rem}
-  .nav-item{padding:0 18px;font-size:.95rem;height:38px}
+  [data-testid="stTabs"] [role="tab"]{padding:0 18px!important;height:38px!important}
+  [data-testid="stTabs"] [role="tab"] *{font-size:.94rem!important}
 }
 """
+
+# La pestaña "Domicilios" (3.ª) queda deshabilitada mientras DOMICILIOS_ACTIVO sea False
+OFF = "" if DOMICILIOS_ACTIVO else (
+    '[data-testid="stTabs"] [role="tablist"] button[role="tab"]:nth-of-type(3)'
+    '{pointer-events:none!important;opacity:.42!important}'
+)
 
 
 def h(*partes: str) -> None:
@@ -293,13 +356,13 @@ def render_logo_horizontal() -> str:
             '<span class="stack"><span class="brand">Criolla</span>'
             '<span class="sub">panadería</span></span>'
         )
-    return f'<a class="logo-horiz" href="?p=inicio" target="_self" aria-label="Criolla panadería · Inicio">{inner}</a>'
+    return f'<div class="logo-horiz" role="img" aria-label="Criolla panadería">{inner}</div>'
 
 
-def render_logo_vertical() -> str:
-    """Logo máster vertical en positivo (#6E90AA) sobre fondo claro (#FFEDD1), sin recuadro."""
-    if LOGO_VERT_FILE:
-        inner = f'<img class="file" src="{LOGO_VERT_FILE}" alt="Criolla panadería">'
+def render_logo_master() -> str:
+    """Logo Máster vertical en positivo (#6E90AA) sobre fondo claro (#FFEDD1), sin recuadro."""
+    if LOGO_MASTER_FILE:
+        inner = f'<img class="file" src="{LOGO_MASTER_FILE}" alt="Criolla panadería">'
     else:
         inner = (
             f'<img class="iso" src="{ISO_AZUL}" alt="">'
@@ -324,31 +387,16 @@ def mapa_sede(titulo: str, direccion: str) -> str:
     )
 
 
-pagina = st.query_params.get("p", "inicio")
-if pagina not in ("inicio", "galeria", "domicilios") or (pagina == "domicilios" and not DOMICILIOS_ACTIVO):
-    pagina = "inicio"
+st.markdown(f"<style>{CSS}{OFF}</style>", unsafe_allow_html=True)
 
-st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
-
-# ═══ ENCABEZADO + NAVEGACIÓN ═══
+# ═══ ENCABEZADO ═══
 h(f'<header class="hdr">{render_logo_horizontal()}</header>')
 
-nav_items = [
-    ("inicio", "Inicio", True),
-    ("galeria", "Galería", True),
-    ("domicilios", "Domicilios", DOMICILIOS_ACTIVO),
-]
-links = []
-for slug, label, activo in nav_items:
-    actual = pagina == slug
-    cls = "nav-item" + (" active" if actual else "") + ("" if activo else " off")
-    href = f"?p={slug}" if activo else "#"
-    aria = ' aria-current="page"' if actual else ""
-    links.append(f'<a class="{cls}" href="{href}" target="_self"{aria}>{label}</a>')
-h('<nav class="nav-wrap" aria-label="Navegación principal"><div class="nav-pill">', "".join(links), '</div></nav>')
+# ═══ NAVEGACIÓN INSTANTÁNEA (0ms, sin recargar la página ni línea roja) ═══
+t_inicio, t_galeria, t_dom = st.tabs(["Inicio", "Galería", "Domicilios"])
 
 # ═══ INICIO ═══
-if pagina == "inicio":
+with t_inicio:
     h(
         '<section class="hero"><div class="cx hero-grid"><div>',
         '<div class="eyebrow">Es hora de un pan a la Criolla</div>',
@@ -357,10 +405,10 @@ if pagina == "inicio":
         'aliñada con productos naturales para ofrecer texturas y sabores propios que se alejan de lo europeo '
         'y acompañan tu cotidianidad.</div>',
         '<div class="chips">',
-        '<a class="chip cta" href="?p=galeria" target="_self">Ver galería</a>',
+        '<a class="chip cta" href="#sedes">Nuestras sedes</a>',
         '<span class="chip off">Domicilios · Pronto</span>',
         '</div></div>',
-        render_logo_vertical(),
+        render_logo_master(),
         '</div></section>',
     )
 
@@ -406,7 +454,7 @@ if pagina == "inicio":
         ("Sede Carrera 25", "Cra. 25 #70 - 66, Bogotá"),
     ]
     h(
-        '<section class="sec"><div class="cx">',
+        '<section id="sedes" class="sec"><div class="cx">',
         '<div class="eyebrow">Visítanos en Bogotá</div>',
         '<div class="h1" style="font-size:clamp(1.85rem,3.8vw,2.85rem)">Nuestras sedes</div>',
         '<div class="sedes-grid">',
@@ -432,7 +480,7 @@ if pagina == "inicio":
     )
 
 # ═══ GALERÍA ═══
-elif pagina == "galeria":
+with t_galeria:
     items = cargar_galeria()
     if items:
         celdas = "".join(
@@ -456,7 +504,7 @@ elif pagina == "galeria":
     )
 
 # ═══ DOMICILIOS (deshabilitada) ═══
-elif pagina == "domicilios":
+with t_dom:
     h(
         f'<div class="cx soon"><img src="{ISO_AZUL}" alt="Criolla panadería"><div class="h1">Domicilios</div>',
         '<div class="sub-txt">Muy pronto llevaremos el pan hasta tu puerta.</div></div>',
