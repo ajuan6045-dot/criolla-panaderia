@@ -15,52 +15,58 @@ import streamlit as st
 
 from backend import DOMICILIOS_ACTIVO, cargar_galeria
 
-st.set_page_config(page_title="Criolla Panadería", page_icon="static/img/favicon.png",
-                   layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(
+    page_title="Criolla Panadería",
+    page_icon="static/img/favicon.png",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
 
 S = "/app/static/"  # carpeta static/ servida por Streamlit (enableStaticServing)
 IMG_DIR = Path(__file__).parent / "static" / "img"
+MIME_TYPES = {
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
 
 
 @cache
-def img_uri(name: str, recolor_to: str | None = None) -> str:
-    """Incrusta la imagen como data URI (no depende del servidor de estáticos).
-    Conserva las medidas exactas del viewBox para evitar cualquier distorsión en los SVG."""
+def img_uri(name: str) -> str:
+    """Incrusta la imagen como data URI sin distorsionar su proporción original."""
     f = IMG_DIR / name
     if not f.exists():
         return S + "img/" + name
     data = f.read_bytes()
-    if f.suffix == ".svg":
+    ext = f.suffix.lower()
+    if ext == ".svg":
         t = data.decode("utf-8")
         m = re.search(r'viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"', t)
         if m and "width=" not in t[: t.index(">")]:
             t = t.replace("<svg ", f'<svg width="{m[1]}" height="{m[2]}" ', 1)
-        if recolor_to:
-            t = re.sub(
-                r'#ffedd1|#ffffff|#fff\b|rgb\(\s*255\s*,\s*237\s*,\s*209\s*\)',
-                recolor_to,
-                t,
-                flags=re.IGNORECASE,
-            )
         data = t.encode("utf-8")
-    mime = {".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg"}[f.suffix]
+    mime = MIME_TYPES.get(ext, "application/octet-stream")
     return f"data:{mime};base64," + base64.b64encode(data).decode()
 
 
-# Reglas de marca:
-# - Fondos claros (#FFEDD1 / #FFFFFF): versiones en Shadow Blue (#6E90AA)
-# - Fondos oscuros (#6E90AA): versiones en crema (#FFEDD1)
-LOGO_H = (
-    img_uri("logo-horizontal-azul.svg")
-    if (IMG_DIR / "logo-horizontal-azul.svg").exists()
-    else img_uri("logo-horizontal-crema.svg", recolor_to="#6E90AA")
-)
-LOGO_VERT = (
-    img_uri("logo-vertical-azul.svg")
-    if (IMG_DIR / "logo-vertical-azul.svg").exists()
-    else None
-)
-ISO_AZUL, ISO_CREMA, MOGOLLA = img_uri("isotipo-azul.svg"), img_uri("isotipo-crema.svg"), img_uri("mogolla.png")
+def buscar_asset(stem: str) -> str | None:
+    """Si existe un archivo exportado con ese nombre (svg/png/webp), lo retorna como data URI."""
+    for ext in (".svg", ".png", ".webp"):
+        if (IMG_DIR / f"{stem}{ext}").exists():
+            return img_uri(f"{stem}{ext}")
+    return None
+
+
+# Activos oficiales (Manual de imagen Criolla Panadería):
+# - Sobre fondos claros (#FFEDD1, #D1EBFF, #FFFFFF): SIEMPRE versión positiva en Shadow Blue (#6E90AA)
+# - Sobre fondos oscuros (#6E90AA, #BFAB8C): SIEMPRE versión negativa en Flesh (#FFEDD1)
+LOGO_HORIZ_FILE = buscar_asset("logo-horizontal-azul")
+LOGO_VERT_FILE = buscar_asset("logo-vertical-azul")
+ISO_AZUL = img_uri("isotipo-azul.svg")    # Positivo (contorno #6E90AA)
+ISO_CREMA = img_uri("isotipo-crema.svg")  # Negativo (relleno #FFEDD1)
+MOGOLLA = img_uri("mogolla.png")
 
 IG_SVG = (
     '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
@@ -70,81 +76,160 @@ IG_SVG = (
     '<line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>'
 )
 
-# Manual de marca: Flesh #FFEDD1 · Khaki #BFAB8C · Shadow Blue #6E90AA · Water #D1EBFF
-# Títulos: Berlin Sans FB Demi (si está instalada, si no Cabin Bold) · Texto: Century Gothic (si no, Didact Gothic)
+# Elemento gráfico de espiga (pág. 2 del manual: Khaki #BFAB8C sobre Water #D1EBFF)
+ESPIGA_SVG = (
+    '<svg class="espiga" viewBox="0 0 120 160" fill="#BFAB8C" aria-hidden="true">'
+    '<rect x="56" y="54" width="8" height="106" rx="4"/>'
+    '<path d="M60 4 C76 18 76 44 60 58 C44 44 44 18 60 4 Z"/>'
+    '<path d="M56 76 C30 78 14 62 10 42 C32 40 50 54 56 76 Z"/>'
+    '<path d="M64 76 C90 78 106 62 110 42 C88 40 70 54 64 76 Z"/>'
+    '<path d="M56 114 C28 116 10 100 6 78 C30 76 48 92 56 114 Z"/>'
+    '<path d="M64 114 C92 116 110 100 114 78 C90 76 72 92 64 114 Z"/>'
+    '</svg>'
+)
+
+# Manual de marca:
+# Principales: Shadow Blue #6E90AA · Flesh #FFEDD1
+# Secundarios: Khaki #BFAB8C · Water #D1EBFF
+# Tipografía: Berlin Sans FB Demi (respaldo Cabin Bold) · Century Gothic (respaldo Didact Gothic)
 CSS = """
+@import url('https://fonts.googleapis.com/css2?family=Cabin:wght@600;700&family=Didact+Gothic&display=swap');
 @font-face{font-family:'Criolla Display';font-weight:700;
   src:local('Berlin Sans FB Demi'),local('BerlinSansFB-Demi'),url(/app/static/fonts/cabin-latin-700-normal.woff2) format('woff2')}
 @font-face{font-family:'Criolla Texto';font-weight:400;
   src:local('Century Gothic'),local('CenturyGothic'),url(/app/static/fonts/didact-gothic-latin-400-normal.woff2) format('woff2')}
-:root{--flesh:#FFEDD1;--khaki:#BFAB8C;--blue:#6E90AA;--water:#D1EBFF;--ink:#2b2b2b;
-  --disp:'Criolla Display','Cabin',sans-serif;--txt:'Criolla Texto','Century Gothic','Didact Gothic',sans-serif}
+:root{
+  --flesh:#FFEDD1;
+  --khaki:#BFAB8C;
+  --blue:#6E90AA;
+  --water:#D1EBFF;
+  --ink:#2B2B2B;
+  --disp:'Criolla Display','Berlin Sans FB Demi','Cabin',sans-serif;
+  --txt:'Criolla Texto','Century Gothic','Didact Gothic',sans-serif;
+}
+html{scroll-behavior:smooth}
 #MainMenu,footer,[data-testid="stHeader"],[data-testid="stToolbar"],[data-testid="stDecoration"]{display:none!important}
 .stApp{background:var(--flesh);font-family:var(--txt);color:var(--ink)}
 .block-container{padding:0!important;max-width:100%!important}
 [data-testid="stVerticalBlock"]{gap:0!important}
-.hdr{background:var(--flesh);text-align:center;padding:30px 16px 18px}
-.hdr img{height:58px;width:auto;max-width:90%;object-fit:contain;filter:none;display:block;margin:0 auto}
-.nav-wrap{background:var(--flesh);display:flex;justify-content:center;padding:12px 16px 26px;
-  border-bottom:1px solid rgba(110,144,170,.16)}
+
+/* ── Encabezado con área de respeto (mín. 1 unidad "a" alrededor del logo) ── */
+.hdr{background:var(--flesh);display:flex;justify-content:center;padding:28px 16px 14px}
+.logo-horiz{
+  display:inline-flex;align-items:center;gap:16px;padding:18px 24px;
+  text-decoration:none!important;color:var(--blue)!important;filter:none
+}
+.logo-horiz img.file{height:62px;width:auto;max-width:86vw;object-fit:contain;display:block;filter:none}
+.logo-horiz img.iso{height:60px;width:auto;object-fit:contain;display:block;filter:none;flex-shrink:0}
+.logo-horiz .stack{display:flex;flex-direction:column;align-items:center;line-height:1}
+.logo-horiz .brand{font-family:var(--disp);font-weight:700;font-size:2.35rem;color:var(--blue);line-height:.92;letter-spacing:.01em}
+.logo-horiz .sub{font-family:var(--txt);font-style:italic;font-size:1.12rem;color:var(--blue);line-height:1.1;letter-spacing:.08em;margin-top:3px}
+
+/* ── Menú de navegación flotante (sin línea roja y con mayor separación del banner) ── */
+.nav-wrap{background:var(--flesh);display:flex;justify-content:center;padding:18px 16px 28px;
+  border-bottom:1.5px solid rgba(110,144,170,.18)}
 .nav-pill{display:inline-flex;align-items:center;gap:6px;background:#fff;padding:6px;border-radius:999px;
-  border:1.5px solid rgba(110,144,170,.2);box-shadow:0 12px 28px -18px rgba(110,144,170,.55)}
-.nav-item{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 26px;border-radius:999px;
-  font-family:var(--disp);font-weight:700;font-size:1rem;color:var(--blue)!important;text-decoration:none!important;
+  border:1.5px solid rgba(110,144,170,.24);box-shadow:0 14px 30px -18px rgba(110,144,170,.6)}
+.nav-item{display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 28px;border-radius:999px;
+  font-family:var(--disp);font-weight:700;font-size:1.02rem;color:var(--blue)!important;text-decoration:none!important;
   transition:background .2s,color .2s,transform .15s}
-.nav-item:hover{background:rgba(110,144,170,.12)}
+.nav-item:hover{background:var(--water)}
 .nav-item.active{background:var(--blue);color:var(--flesh)!important;
   box-shadow:0 8px 18px -10px rgba(110,144,170,.9)}
 .nav-item.off{pointer-events:none;opacity:.42}
+
+/* ── Contenedor y tipografía base ── */
 .cx{width:100%;max-width:1120px;margin:0 auto;padding:0 clamp(18px,4vw,40px);box-sizing:border-box}
 .h1{font-family:var(--disp);font-weight:700;color:var(--blue);line-height:1.06}
-.eyebrow{font-family:var(--disp);color:#9c8760;letter-spacing:.14em;text-transform:uppercase;font-size:.85rem;margin-bottom:14px}
-.lead,.sub{font-family:var(--txt);font-size:1.08rem;line-height:1.75;max-width:34em}
-.hero{padding:clamp(36px,7vw,84px) 0}
-.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(24px,5vw,64px);align-items:center}
-.hero .h1{font-size:clamp(2.2rem,5.4vw,4rem)}.hero .lead{margin-top:22px}
-.chip{display:inline-block;margin:26px 10px 0 0;padding:9px 22px;border-radius:999px;font-family:var(--disp);font-weight:700;
-  border:2px solid var(--blue);color:var(--blue)}
-.chip.off{opacity:.55}
-.hero-logo{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
-  padding:0;background:transparent;border:0;box-shadow:none}
-.hero-logo img.vert{display:block;width:100%;max-width:340px;height:auto;object-fit:contain;filter:none}
-.hero-logo img.iso{display:block;width:clamp(125px,18vw,175px);height:auto;object-fit:contain;filter:none;margin-bottom:10px}
-.hero-brand{font-family:var(--disp);font-weight:700;color:var(--blue);font-size:clamp(3.2rem,6vw,4.8rem);
-  line-height:.95;letter-spacing:.01em}
-.hero-sub{font-family:var(--txt);font-style:italic;color:var(--blue);font-size:clamp(1.65rem,3vw,2.35rem);
-  line-height:1.1;letter-spacing:.08em;margin-top:4px}
-.sec{padding:clamp(44px,7vw,88px) 0}
-.mog{background:var(--khaki)}.mog .h1{color:var(--flesh);font-size:clamp(2rem,4.6vw,3.4rem)}.mog .sub{color:#2b2418;margin-top:14px}
-.mog-grid{display:grid;grid-template-columns:1fr 280px;gap:40px;align-items:center}
+.eyebrow{font-family:var(--disp);font-weight:700;color:var(--blue);letter-spacing:.14em;text-transform:uppercase;
+  font-size:.84rem;margin-bottom:14px;opacity:.85}
+.lead,.sub-txt{font-family:var(--txt);font-size:1.08rem;line-height:1.75;max-width:36em;color:var(--ink)}
+
+/* ── Hero (Logo máster vertical en Shadow Blue #6E90AA, sin cuadrado y con área de respeto) ── */
+.hero{padding:clamp(38px,7vw,84px) 0}
+.hero-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:clamp(28px,5vw,68px);align-items:center}
+.hero .h1{font-size:clamp(2.25rem,5.2vw,3.95rem)}
+.hero .lead{margin-top:20px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.chip{display:inline-flex;align-items:center;padding:9px 22px;border-radius:999px;font-family:var(--disp);font-weight:700;
+  font-size:.96rem;border:2px solid var(--blue);color:var(--blue);text-decoration:none!important;transition:background .2s,color .2s}
+.chip.cta{background:var(--blue);color:var(--flesh)!important}
+.chip.cta:hover{background:#5d7f99;border-color:#5d7f99}
+.chip.off{opacity:.58;cursor:default}
+
+.logo-master{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:28px 24px;background:transparent;border:0;box-shadow:none
+}
+.logo-master img.file{display:block;width:100%;max-width:340px;height:auto;object-fit:contain;filter:none}
+.logo-master img.iso{display:block;width:clamp(140px,19vw,186px);height:auto;object-fit:contain;filter:none;margin-bottom:12px}
+.logo-master .brand{font-family:var(--disp);font-weight:700;color:var(--blue);
+  font-size:clamp(3.6rem,6.4vw,5.2rem);line-height:.9;letter-spacing:.01em}
+.logo-master .sub{font-family:var(--txt);font-style:italic;color:var(--blue);
+  font-size:clamp(1.75rem,3.1vw,2.5rem);line-height:1.12;letter-spacing:.08em;margin-top:6px}
+
+/* ── Sección Mogolla (Secundario Khaki #BFAB8C + Flesh #FFEDD1) ── */
+.sec{padding:clamp(46px,7vw,88px) 0}
+.mog{background:var(--khaki)}
+.mog .eyebrow{color:var(--flesh);opacity:.95}
+.mog .h1{color:var(--flesh);font-size:clamp(2rem,4.6vw,3.4rem)}
+.mog .sub-txt{color:#2B2B2B;margin-top:14px}
+.mog-grid{display:grid;grid-template-columns:1fr 270px;gap:40px;align-items:center}
 .mog-ico{background:var(--flesh);border-radius:50%;aspect-ratio:1;display:flex;align-items:center;justify-content:center}
 .mog-ico img{display:block;width:62%;height:auto;object-fit:contain}
+
+/* ── Valores / Propósito (Blanco interior con acentos Flesh y Water según manual pág. 10) ── */
+.sec-white{background:#fff}
 .vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;margin-top:34px}
 .val{background:var(--flesh);border-radius:28px;padding:30px 26px}
-.val img{height:64px;width:auto;object-fit:contain;margin-bottom:18px}
+.val.water{background:var(--water)}
+.val img{height:64px;width:auto;object-fit:contain;margin-bottom:18px;display:block}
 .val .h3{font-family:var(--disp);font-weight:700;color:var(--blue);font-size:1.35rem;margin-bottom:10px}
-.val .p{line-height:1.65}
+.val .p{line-height:1.65;color:var(--ink)}
+
+/* ── Franja Editorial (Water #D1EBFF + Espiga Khaki #BFAB8C, inspirada en pág. 2) ── */
+.story-strip{background:var(--water);padding:clamp(34px,5vw,56px) 0}
+.story-inner{display:grid;grid-template-columns:88px 1fr;gap:28px;align-items:center}
+.espiga{width:76px;height:auto;display:block;margin:0 auto}
+.story-quote{font-family:var(--disp);font-weight:700;color:var(--blue);font-size:clamp(1.35rem,3vw,2rem);line-height:1.25}
+.story-sub{font-family:var(--txt);color:var(--ink);margin-top:8px;font-size:1.02rem;line-height:1.65}
+
+/* ── Sedes con mapas interactivos + Instagram ── */
 .sedes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;margin-top:34px}
-.sede{background:#fff;border-radius:28px;overflow:hidden;box-shadow:0 16px 36px -24px rgba(110,144,170,.75);display:flex;flex-direction:column}
+.sede{background:#fff;border-radius:28px;overflow:hidden;border:1.5px solid rgba(110,144,170,.16);
+  box-shadow:0 16px 36px -24px rgba(110,144,170,.75);display:flex;flex-direction:column}
 .sede iframe{width:100%;height:280px;border:0;display:block}
 .sede-info{padding:22px 24px 24px;display:flex;flex-direction:column;gap:8px;flex:1}
 .sede-info .h3{font-family:var(--disp);font-weight:700;color:var(--blue);font-size:1.3rem}
 .sede-info .dir{font-size:1rem;line-height:1.5;color:var(--ink)}
-.sede-btn{display:inline-block;align-self:flex-start;margin-top:8px;padding:8px 18px;border-radius:999px;
+.sede-btn{display:inline-block;align-self:flex-start;margin-top:8px;padding:9px 20px;border-radius:999px;
   font-family:var(--disp);font-weight:700;font-size:.92rem;background:var(--flesh);color:var(--blue)!important;
   text-decoration:none!important;transition:background .2s,color .2s}
 .sede-btn:hover{background:var(--blue);color:var(--flesh)!important}
-.social-box{background:#fff;border-radius:32px;padding:clamp(28px,5vw,48px);text-align:center;margin-top:40px}
-.social-box .h2{font-family:var(--disp);font-weight:700;color:var(--blue);font-size:clamp(1.5rem,3.2vw,2.2rem)}
-.social-box .sub{margin:10px auto 22px}
-.ig-btn{display:inline-flex;align-items:center;gap:10px;padding:12px 26px;border-radius:999px;background:var(--blue);
+
+.social-box{background:#fff;border-radius:32px;padding:clamp(30px,5vw,50px);text-align:center;margin-top:42px;
+  border:1.5px solid rgba(110,144,170,.16)}
+.social-box .h2{font-family:var(--disp);font-weight:700;color:var(--blue);font-size:clamp(1.6rem,3.4vw,2.35rem)}
+.social-box .sub-txt{margin:10px auto 18px}
+.ig-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:24px}
+.ig-tag{padding:6px 14px;border-radius:999px;background:var(--water);color:var(--blue);
+  font-family:var(--disp);font-weight:700;font-size:.86rem}
+.ig-btn{display:inline-flex;align-items:center;gap:10px;padding:12px 28px;border-radius:999px;background:var(--blue);
   color:var(--flesh)!important;font-family:var(--disp);font-weight:700;font-size:1.05rem;text-decoration:none!important;
   transition:transform .2s,box-shadow .2s}
 .ig-btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px -14px rgba(110,144,170,.95)}
-.band{background:linear-gradient(rgba(110,144,170,.8),rgba(110,144,170,.8)),url(/app/static/img/patron.jpg) center/cover;
+
+/* ── Banda de cierre con patrón ── */
+.band{background:linear-gradient(rgba(110,144,170,.84),rgba(110,144,170,.84)),url(/app/static/img/patron.jpg) center/cover;
   padding:clamp(56px,9vw,110px) 0;text-align:center}
-.band .q{font-family:var(--disp);font-weight:700;color:var(--flesh);font-size:clamp(1.6rem,4vw,2.8rem);line-height:1.2;max-width:19em;margin:0 auto}
-.band .s{color:var(--water);margin-top:16px;font-size:1.05rem}
+.band .q{font-family:var(--disp);font-weight:700;color:var(--flesh);font-size:clamp(1.6rem,4vw,2.8rem);
+  line-height:1.2;max-width:19em;margin:0 auto}
+.band .s{color:var(--water);margin-top:16px;font-size:1.08rem;font-family:var(--txt)}
+
+/* ── Galería ── */
+.gal-top{padding:clamp(36px,6vw,72px) 0 6px}
+.gal-top .h1{font-size:clamp(2rem,4.6vw,3.4rem)}
+.gal-top .sub-txt{margin-top:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px;padding:28px 0 clamp(48px,7vw,96px)}
 .card{display:block;background:#fff;border-radius:28px;overflow:hidden;transition:transform .25s,box-shadow .25s;color:inherit}
 a.card,a.card:hover{text-decoration:none!important;color:inherit!important}
@@ -152,23 +237,40 @@ a.card:hover{transform:translateY(-4px);box-shadow:0 18px 36px -20px rgba(110,14
 .card img.ph{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
 .card .cap{padding:16px 20px 20px}
 .card .n{font-family:var(--disp);font-weight:700;color:var(--blue);font-size:1.2rem}
-.card .d{font-size:.95rem;margin-top:4px;line-height:1.5}
+.card .d{font-size:.95rem;margin-top:4px;line-height:1.5;color:var(--ink)}
 .ico{aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;background:var(--water)}
-.ico img{display:block;width:42%;height:auto;object-fit:contain;opacity:.85}
-.gal-top{padding:clamp(36px,6vw,72px) 0 6px}
-.gal-top .h1{font-size:clamp(2rem,4.6vw,3.4rem)}.gal-top .sub{margin-top:12px}
+.ico img{display:block;width:42%;height:auto;object-fit:contain;opacity:.9}
+
+/* ── Domicilios (Isotipo positivo sobre fondo claro Flesh) ── */
 .soon{padding:clamp(60px,10vw,120px) 0;text-align:center}
-.soon img{height:90px;width:auto;object-fit:contain;margin-bottom:18px;filter:none}
-.soon .h1{font-size:clamp(2rem,4.6vw,3.4rem)}.soon .sub{margin:12px auto}
-.pie{background:var(--blue);color:var(--flesh);padding:34px 0;text-align:center}
-.pie img{height:56px;width:auto;object-fit:contain;display:block;margin:0 auto 10px;filter:none}
-.pie .t{font-family:var(--disp);font-weight:700;font-size:1.1rem}.pie .c{font-size:.85rem;opacity:.85;margin-top:6px}
-.pie .ig-pie{display:inline-flex;align-items:center;gap:6px;margin-top:14px;color:var(--flesh)!important;
-  font-family:var(--disp);font-weight:700;font-size:.95rem;text-decoration:none!important;opacity:.92}
+.soon img{height:92px;width:auto;object-fit:contain;margin-bottom:20px;filter:none}
+.soon .h1{font-size:clamp(2rem,4.6vw,3.4rem)}
+.soon .sub-txt{margin:12px auto}
+
+/* ── Pie de página (Fondo oscuro Shadow Blue + Isotipo negativo Flesh) ── */
+.pie{background:var(--blue);color:var(--flesh);padding:38px 0;text-align:center}
+.pie img{height:58px;width:auto;object-fit:contain;display:block;margin:0 auto 12px;filter:none}
+.pie .t{font-family:var(--disp);font-weight:700;font-size:1.15rem}
+.pie .c{font-size:.9rem;opacity:.9;margin-top:6px}
+.pie .ig-pie{display:inline-flex;align-items:center;gap:7px;margin-top:16px;color:var(--flesh)!important;
+  font-family:var(--disp);font-weight:700;font-size:.96rem;text-decoration:none!important;opacity:.95}
 .pie .ig-pie:hover{opacity:1;text-decoration:underline!important}
-@media(max-width:820px){.hero-grid,.mog-grid{grid-template-columns:1fr}.hero-logo{order:-1}
-  .hero-logo img.vert{max-width:230px}.hero-logo img.iso{width:120px}.mog-ico{max-width:220px}
-  .hdr img{height:44px;width:auto}.nav-item{padding:0 18px;font-size:.95rem}}
+
+/* Regla de cobranding lista para futuros aliados (mismo tamaño, sin superposición) */
+.cobrand{display:inline-flex;align-items:center;gap:28px}
+.cobrand img{height:48px;width:auto;object-fit:contain}
+
+@media(max-width:820px){
+  .hero-grid,.mog-grid,.story-inner{grid-template-columns:1fr;text-align:left}
+  .story-inner{text-align:center}
+  .logo-master{order:-1;padding:18px 12px}
+  .logo-master img.iso{width:132px}
+  .mog-ico{max-width:220px;margin:0 auto}
+  .logo-horiz img.iso{height:46px}
+  .logo-horiz .brand{font-size:1.85rem}
+  .logo-horiz .sub{font-size:.92rem}
+  .nav-item{padding:0 18px;font-size:.95rem;height:38px}
+}
 """
 
 
@@ -179,6 +281,32 @@ def h(*partes: str) -> None:
 
 def esc(x: str) -> str:
     return html.escape(x, quote=True)
+
+
+def render_logo_horizontal() -> str:
+    """Logo alineado a la izquierda en positivo (#6E90AA) sobre fondo claro (#FFEDD1)."""
+    if LOGO_HORIZ_FILE:
+        inner = f'<img class="file" src="{LOGO_HORIZ_FILE}" alt="Criolla panadería">'
+    else:
+        inner = (
+            f'<img class="iso" src="{ISO_AZUL}" alt="">'
+            '<span class="stack"><span class="brand">Criolla</span>'
+            '<span class="sub">panadería</span></span>'
+        )
+    return f'<a class="logo-horiz" href="?p=inicio" target="_self" aria-label="Criolla panadería · Inicio">{inner}</a>'
+
+
+def render_logo_vertical() -> str:
+    """Logo máster vertical en positivo (#6E90AA) sobre fondo claro (#FFEDD1), sin recuadro."""
+    if LOGO_VERT_FILE:
+        inner = f'<img class="file" src="{LOGO_VERT_FILE}" alt="Criolla panadería">'
+    else:
+        inner = (
+            f'<img class="iso" src="{ISO_AZUL}" alt="">'
+            '<span class="brand">Criolla</span>'
+            '<span class="sub">panadería</span>'
+        )
+    return f'<div class="logo-master" role="img" aria-label="Criolla panadería">{inner}</div>'
 
 
 def mapa_sede(titulo: str, direccion: str) -> str:
@@ -201,9 +329,10 @@ if pagina not in ("inicio", "galeria", "domicilios") or (pagina == "domicilios" 
     pagina = "inicio"
 
 st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
-h(f'<div class="hdr"><img src="{LOGO_H}" alt="Criolla panadería"></div>')
 
-# Barra de navegación estética en cápsula (sin línea roja)
+# ═══ ENCABEZADO + NAVEGACIÓN ═══
+h(f'<header class="hdr">{render_logo_horizontal()}</header>')
+
 nav_items = [
     ("inicio", "Inicio", True),
     ("galeria", "Galería", True),
@@ -211,87 +340,133 @@ nav_items = [
 ]
 links = []
 for slug, label, activo in nav_items:
-    cls = "nav-item" + (" active" if pagina == slug else "") + ("" if activo else " off")
+    actual = pagina == slug
+    cls = "nav-item" + (" active" if actual else "") + ("" if activo else " off")
     href = f"?p={slug}" if activo else "#"
-    links.append(f'<a class="{cls}" href="{href}" target="_self">{label}</a>')
+    aria = ' aria-current="page"' if actual else ""
+    links.append(f'<a class="{cls}" href="{href}" target="_self"{aria}>{label}</a>')
 h('<nav class="nav-wrap" aria-label="Navegación principal"><div class="nav-pill">', "".join(links), '</div></nav>')
 
 # ═══ INICIO ═══
 if pagina == "inicio":
-    hero_logo_html = (
-        f'<img class="vert" src="{LOGO_VERT}" alt="Criolla panadería">'
-        if LOGO_VERT
-        else f'<img class="iso" src="{ISO_AZUL}" alt="Criolla panadería">'
-             '<div class="hero-brand">Criolla</div>'
-             '<div class="hero-sub">panadería</div>'
+    h(
+        '<section class="hero"><div class="cx hero-grid"><div>',
+        '<div class="eyebrow">Es hora de un pan a la Criolla</div>',
+        '<div class="h1">Hacemos pan a nuestra propia manera.</div>',
+        '<div class="lead">Nacemos desde la democratización del pan: masa madre a un precio accesible, '
+        'aliñada con productos naturales para ofrecer texturas y sabores propios que se alejan de lo europeo '
+        'y acompañan tu cotidianidad.</div>',
+        '<div class="chips">',
+        '<a class="chip cta" href="?p=galeria" target="_self">Ver galería</a>',
+        '<span class="chip off">Domicilios · Pronto</span>',
+        '</div></div>',
+        render_logo_vertical(),
+        '</div></section>',
     )
-    h('<section class="hero"><div class="cx hero-grid"><div>',
-      '<div class="eyebrow">Es hora de un pan a la Criolla</div>',
-      '<div class="h1">Hacemos pan a nuestra propia manera.</div>',
-      '<div class="lead">Pan de masa madre a un precio accesible, aliñado con productos naturales para ofrecer '
-      'texturas y sabores que se alejan de lo europeo. Porque el pan es de todxs, todos los días.</div>',
-      '<span class="chip off">Domicilios · Pronto</span></div>',
-      f'<div class="hero-logo">{hero_logo_html}</div></div></section>')
-    h('<section class="sec mog"><div class="cx mog-grid"><div><div class="h1">Mogolla a la Criolla</div>',
-      '<div class="sub">En Criolla, las mogollas son la base. Tienen un proceso de fermentación de 24 horas y un '
-      'horneo de 2. Aseguramos que una mordida es el balance perfecto entre suavidad y naturalidad.</div></div>',
-      f'<div class="mog-ico"><img src="{MOGOLLA}" alt="Mogolla"></div></div></section>')
-    tarjetas = [("sombrero.png", "Pan para todxs",
-                 "Democratizamos el pan: calidad a un precio accesible, presente en tu cotidianidad."),
-                ("batidora.png", "Masa madre, a lo criollo",
-                 "Aliñamos el pan con productos naturales para crear texturas y sabores propios."),
-                ("mogolla.png", "24 horas de paciencia",
-                 "Fermentación lenta y horneo cuidadoso para una mordida suave y natural.")]
-    h('<section class="sec" style="background:#fff"><div class="cx"><div class="eyebrow">Lo que nos define</div>',
-      '<div class="h1" style="font-size:clamp(1.8rem,3.8vw,2.8rem)">Pan con propósito, sabor de casa.</div><div class="vals">',
-      "".join(f'<div class="val"><img src="{img_uri(i)}" alt=""><div class="h3">{t}</div><div class="p">{d}</div></div>'
-              for i, t, d in tarjetas), '</div></div></section>')
 
-    # Sedes y mapas + Instagram
+    h(
+        '<section class="sec mog"><div class="cx mog-grid"><div>',
+        '<div class="eyebrow">Nuestra base</div>',
+        '<div class="h1">Mogolla a la Criolla</div>',
+        '<div class="sub-txt">En Criolla, las mogollas son la base. Tienen un proceso de fermentación de 24 horas '
+        'y un horneo de 2. Aseguramos que una mordida es el balance perfecto entre suavidad y naturalidad.</div></div>',
+        f'<div class="mog-ico"><img src="{MOGOLLA}" alt="Mogolla a la Criolla"></div></div></section>',
+    )
+
+    tarjetas = [
+        ("sombrero.png", "Pan para la cotidianidad",
+         "Democratizamos el pan con una propuesta de precio-calidad pensada para estar presente todos los días.", ""),
+        ("batidora.png", "Masa madre, a lo criollo",
+         "Aliñamos el pan con productos naturales para lograr texturas y sabores propios que se alejan de lo europeo.", "water"),
+        ("mogolla.png", "24 horas de paciencia",
+         "Fermentación lenta de 24 horas y horneo de 2 para lograr el balance perfecto entre suavidad y naturalidad.", ""),
+    ]
+    h(
+        '<section class="sec sec-white"><div class="cx"><div class="eyebrow">Lo que nos define</div>',
+        '<div class="h1" style="font-size:clamp(1.85rem,3.8vw,2.85rem)">Una muestra de cariño, a la Criolla.</div>',
+        '<div class="vals">',
+        "".join(
+            f'<div class="val {cls}"><img src="{img_uri(img)}" alt=""><div class="h3">{titulo}</div>'
+            f'<div class="p">{desc}</div></div>'
+            for img, titulo, desc, cls in tarjetas
+        ),
+        '</div></div></section>',
+    )
+
+    h(
+        '<section class="story-strip"><div class="cx story-inner">',
+        ESPIGA_SVG,
+        '<div><div class="story-quote">Llévanos contigo a donde vayas: el tardeo y la tertulia son mejores con pan.</div>',
+        '<div class="story-sub">Un proyecto social alrededor del pan criollo, hecho con ingredientes naturales y oficio paciente.</div></div>',
+        '</div></section>',
+    )
+
     sedes = [
         ("Sede Calle 67", "Cl. 67 #65a 28, Bogotá"),
         ("Sede Carrera 25", "Cra. 25 #70 - 66, Bogotá"),
     ]
-    h('<section class="sec"><div class="cx">',
-      '<div class="eyebrow">Visítanos en Bogotá</div>',
-      '<div class="h1" style="font-size:clamp(1.8rem,3.8vw,2.8rem)">Nuestras sedes</div>',
-      '<div class="sedes-grid">',
-      "".join(mapa_sede(nombre, direccion) for nombre, direccion in sedes),
-      '</div>',
-      '<div class="social-box">',
-      '<div class="eyebrow">Redes sociales</div>',
-      '<div class="h2">Síguenos en Instagram</div>',
-      '<div class="sub">Mira los panes recién salidos del horno, novedades y antojos del día.</div>',
-      f'<a class="ig-btn" href="https://www.instagram.com/criollapanaderia/" target="_blank" rel="noopener noreferrer">'
-      f'{IG_SVG}<span>@criollapanaderia</span></a>',
-      '</div></div></section>')
+    h(
+        '<section class="sec"><div class="cx">',
+        '<div class="eyebrow">Visítanos en Bogotá</div>',
+        '<div class="h1" style="font-size:clamp(1.85rem,3.8vw,2.85rem)">Nuestras sedes</div>',
+        '<div class="sedes-grid">',
+        "".join(mapa_sede(nombre, direccion) for nombre, direccion in sedes),
+        '</div>',
+        '<div class="social-box">',
+        '<div class="eyebrow">Redes sociales</div>',
+        '<div class="h2">Síguenos en Instagram</div>',
+        '<div class="sub-txt">Compartimos el día a día del horno: nuestros procesos, equipo, clientes y productos recién salidos.</div>',
+        '<div class="ig-tags">'
+        '<span class="ig-tag">Procesos</span><span class="ig-tag">Equipo</span>'
+        '<span class="ig-tag">Clientes</span><span class="ig-tag">Productos</span>'
+        '</div>',
+        f'<a class="ig-btn" href="https://www.instagram.com/criollapanaderia/" target="_blank" rel="noopener noreferrer">'
+        f'{IG_SVG}<span>@criollapanaderia</span></a>',
+        '</div></div></section>',
+    )
 
-    h('<section class="band"><div class="cx"><div class="q">Qué aburrido debe ser tomarse algo caliente sin comerse un pan.</div>',
-      '<div class="s">Enriquecido con amor.</div></div></section>')
+    h(
+        '<section class="band"><div class="cx">',
+        '<div class="q">Qué aburrido debe ser tomarse algo caliente sin comerse un pan.</div>',
+        '<div class="s">Enriquecido con amor.</div></div></section>',
+    )
 
 # ═══ GALERÍA ═══
 elif pagina == "galeria":
     items = cargar_galeria()
     if items:
         celdas = "".join(
-            f'<a class="card" href="{it["src"]}" target="_blank"><img class="ph" loading="lazy" src="{it["src"]}" '
-            f'alt="{esc(it["nombre"])}"><div class="cap"><div class="n">{esc(it["nombre"])}</div>'
-            + (f'<div class="d">{esc(it["descripcion"])}</div>' if it["descripcion"] else "") + "</div></a>"
-            for it in items)
-    else:  # marcadores mientras se definen productos y fotos
+            f'<a class="card" href="{it["src"]}" target="_blank" rel="noopener noreferrer">'
+            f'<img class="ph" loading="lazy" src="{it["src"]}" alt="{esc(it["nombre"])}">'
+            f'<div class="cap"><div class="n">{esc(it["nombre"])}</div>'
+            + (f'<div class="d">{esc(it["descripcion"])}</div>' if it["descripcion"] else "")
+            + "</div></a>"
+            for it in items
+        )
+    else:
         celdas = "".join(
             f'<div class="card"><div class="ico"><img src="{img_uri(i + ".png")}" alt=""></div><div class="cap">'
             '<div class="n">Próximamente</div><div class="d">Aquí irá la foto de un producto.</div></div></div>'
-            for i in ["mogolla", "batidora", "sombrero"] * 2)
-    h('<div class="cx"><div class="gal-top"><div class="h1">Galería</div><div class="sub">Nuestros panes, de cerca.</div></div>',
-      f'<div class="grid">{celdas}</div></div>')
+            for i in ["mogolla", "batidora", "sombrero"] * 2
+        )
+    h(
+        '<div class="cx"><div class="gal-top"><div class="eyebrow">Nuestros productos</div>'
+        '<div class="h1">Galería</div><div class="sub-txt">Nuestros panes, de cerca.</div></div>',
+        f'<div class="grid">{celdas}</div></div>',
+    )
 
 # ═══ DOMICILIOS (deshabilitada) ═══
 elif pagina == "domicilios":
-    h(f'<div class="cx soon"><img src="{ISO_AZUL}" alt=""><div class="h1">Domicilios</div>',
-      '<div class="sub">Muy pronto llevaremos el pan hasta tu puerta.</div></div>')
+    h(
+        f'<div class="cx soon"><img src="{ISO_AZUL}" alt="Criolla panadería"><div class="h1">Domicilios</div>',
+        '<div class="sub-txt">Muy pronto llevaremos el pan hasta tu puerta.</div></div>',
+    )
 
-h(f'<div class="pie"><img src="{ISO_CREMA}" alt="Criolla"><div class="t">Criolla panadería</div>',
-  '<div class="c">Hacemos pan a nuestra propia manera · Enriquecido con amor</div>',
-  f'<a class="ig-pie" href="https://www.instagram.com/criollapanaderia/" target="_blank" rel="noopener noreferrer">'
-  f'{IG_SVG}<span>@criollapanaderia</span></a></div>')
+# ═══ PIE DE PÁGINA ═══
+h(
+    f'<footer class="pie"><img src="{ISO_CREMA}" alt="Criolla panadería">'
+    '<div class="t">Criolla panadería</div>',
+    '<div class="c">Hacemos pan a nuestra propia manera · Enriquecido con amor</div>',
+    f'<a class="ig-pie" href="https://www.instagram.com/criollapanaderia/" target="_blank" rel="noopener noreferrer">'
+    f'{IG_SVG}<span>@criollapanaderia</span></a></footer>',
+)
