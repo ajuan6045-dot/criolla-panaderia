@@ -25,7 +25,7 @@ IMG_DIR = Path(__file__).parent / "static" / "img"
 @cache
 def img_uri(name: str) -> str:
     """Incrusta la imagen como data URI (no depende del servidor de estáticos).
-    A los SVG sin width/height les agrega esas medidas desde el viewBox para que se vean igual en todos los navegadores."""
+    Conserva las medidas exactas del viewBox para evitar cualquier distorsión en los SVG."""
     f = IMG_DIR / name
     if not f.exists():
         return S + "img/" + name
@@ -34,12 +34,15 @@ def img_uri(name: str) -> str:
         t = data.decode("utf-8")
         m = re.search(r'viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"', t)
         if m and "width=" not in t[: t.index(">")]:
-            t = t.replace("<svg ", f'<svg width="{float(m[1]):.0f}" height="{float(m[2]):.0f}" ', 1)
+            t = t.replace("<svg ", f'<svg width="{m[1]}" height="{m[2]}" ', 1)
         data = t.encode("utf-8")
     mime = {".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg"}[f.suffix]
     return f"data:{mime};base64," + base64.b64encode(data).decode()
 
 
+# Reglas de marca:
+# - Fondos oscuros (#6E90AA): usar versiones crema (negativo)
+# - Fondos claros (#FFEDD1 / #FFFFFF): usar versiones azul (positivo)
 LOGO_H, LOGO = img_uri("logo-horizontal-crema.svg"), img_uri("logo-crema.svg")
 ISO_AZUL, ISO_CREMA, MOGOLLA = img_uri("isotipo-azul.svg"), img_uri("isotipo-crema.svg"), img_uri("mogolla.png")
 
@@ -66,7 +69,7 @@ CSS = """
 [data-testid="stVerticalBlock"]{gap:0!important}
 [role="tabpanel"]{padding:0!important}
 .hdr{background:var(--blue);text-align:center;padding:28px 0 28px}
-.hdr img{height:54px}
+.hdr img{height:54px;width:auto;max-width:90%;object-fit:contain;filter:none}
 [role="tablist"]{background:var(--blue)!important;justify-content:center;gap:10px;padding:6px 16px 26px!important;border:0!important;box-shadow:none!important}
 [role="tablist"]::after,[role="tablist"]::before{display:none!important}
 .stTabs [data-baseweb="tab-highlight"],
@@ -90,13 +93,15 @@ div[data-baseweb="tab-border"]{display:none!important;background-color:transpare
 .chip.off{opacity:.55}
 .hero-card{background:var(--blue);border-radius:36px;padding:clamp(28px,5vw,56px);display:flex;align-items:center;justify-content:center;
   box-shadow:0 24px 50px -24px rgba(110,144,170,.8)}
-.hero-card img{display:block;width:100%;max-width:340px;height:auto}
+.hero-card img{display:block;width:100%;max-width:340px;height:auto;object-fit:contain;filter:none}
 .sec{padding:clamp(44px,7vw,88px) 0}
 .mog{background:var(--khaki)}.mog .h1{color:var(--flesh);font-size:clamp(2rem,4.6vw,3.4rem)}.mog .sub{color:#2b2418;margin-top:14px}
 .mog-grid{display:grid;grid-template-columns:1fr 280px;gap:40px;align-items:center}
-.mog-ico{background:var(--flesh);border-radius:50%;aspect-ratio:1;display:flex;align-items:center;justify-content:center}.mog-ico img{display:block;width:62%;height:auto}
+.mog-ico{background:var(--flesh);border-radius:50%;aspect-ratio:1;display:flex;align-items:center;justify-content:center}
+.mog-ico img{display:block;width:62%;height:auto;object-fit:contain}
 .vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;margin-top:34px}
-.val{background:var(--flesh);border-radius:28px;padding:30px 26px}.val img{height:64px;margin-bottom:18px}
+.val{background:var(--flesh);border-radius:28px;padding:30px 26px}
+.val img{height:64px;width:auto;object-fit:contain;margin-bottom:18px}
 .val .h3{font-family:var(--disp);font-weight:700;color:var(--blue);font-size:1.35rem;margin-bottom:10px}
 .val .p{line-height:1.65}
 .sedes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;margin-top:34px}
@@ -128,19 +133,21 @@ a.card:hover{transform:translateY(-4px);box-shadow:0 18px 36px -20px rgba(110,14
 .card .cap{padding:16px 20px 20px}
 .card .n{font-family:var(--disp);font-weight:700;color:var(--blue);font-size:1.2rem}
 .card .d{font-size:.95rem;margin-top:4px;line-height:1.5}
-.ico{aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;background:var(--water)}.ico img{display:block;width:42%;height:auto;opacity:.85}
+.ico{aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;background:var(--water)}
+.ico img{display:block;width:42%;height:auto;object-fit:contain;opacity:.85}
 .gal-top{padding:clamp(36px,6vw,72px) 0 6px}
 .gal-top .h1{font-size:clamp(2rem,4.6vw,3.4rem)}.gal-top .sub{margin-top:12px}
-.soon{padding:clamp(60px,10vw,120px) 0;text-align:center}.soon img{height:90px;margin-bottom:18px}
+.soon{padding:clamp(60px,10vw,120px) 0;text-align:center}
+.soon img{height:90px;width:auto;object-fit:contain;margin-bottom:18px;filter:none}
 .soon .h1{font-size:clamp(2rem,4.6vw,3.4rem)}.soon .sub{margin:12px auto}
 .pie{background:var(--blue);color:var(--flesh);padding:34px 0;text-align:center}
-.pie img{height:56px;display:block;margin:0 auto 10px}
+.pie img{height:56px;width:auto;object-fit:contain;display:block;margin:0 auto 10px;filter:none}
 .pie .t{font-family:var(--disp);font-weight:700;font-size:1.1rem}.pie .c{font-size:.85rem;opacity:.85;margin-top:6px}
 .pie .ig-pie{display:inline-flex;align-items:center;gap:6px;margin-top:14px;color:var(--flesh)!important;
   font-family:var(--disp);font-weight:700;font-size:.95rem;text-decoration:none!important;opacity:.92}
 .pie .ig-pie:hover{opacity:1;text-decoration:underline!important}
 @media(max-width:820px){.hero-grid,.mog-grid{grid-template-columns:1fr}.hero-card{order:-1;padding:24px}
-  .hero-card img{max-width:200px}.mog-ico{max-width:220px}.hdr img{height:42px}}
+  .hero-card img{max-width:200px}.mog-ico{max-width:220px}.hdr img{height:42px;width:auto}}
 """
 # La pestaña "Domicilios" (3.ª) queda deshabilitada mientras DOMICILIOS_ACTIVO sea False
 OFF = "" if DOMICILIOS_ACTIVO else '[role="tablist"] [role="tab"]:nth-child(3){pointer-events:none;opacity:.5}'
