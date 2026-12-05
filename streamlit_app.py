@@ -48,9 +48,13 @@ def img_uri(name: str, recolor_to: str | None = None) -> str:
 
 
 # Reglas de marca:
-# - Fondos oscuros (#6E90AA): versiones crema
-# - Fondos claros (#FFEDD1 / #FFFFFF): versiones azul
-LOGO_H = img_uri("logo-horizontal-crema.svg")
+# - Fondos claros (#FFEDD1 / #FFFFFF): versiones en Shadow Blue (#6E90AA)
+# - Fondos oscuros (#6E90AA): versiones en crema (#FFEDD1)
+LOGO_H = (
+    img_uri("logo-horizontal-azul.svg")
+    if (IMG_DIR / "logo-horizontal-azul.svg").exists()
+    else img_uri("logo-horizontal-crema.svg", recolor_to="#6E90AA")
+)
 LOGO_HERO = (
     img_uri("logo-azul.svg")
     if (IMG_DIR / "logo-azul.svg").exists()
@@ -79,24 +83,19 @@ CSS = """
 .stApp{background:var(--flesh);font-family:var(--txt);color:var(--ink)}
 .block-container{padding:0!important;max-width:100%!important}
 [data-testid="stVerticalBlock"]{gap:0!important}
-.hdr{background:var(--blue);text-align:center;padding:28px 0 30px}
-.hdr img{height:54px;width:auto;max-width:90%;object-fit:contain;filter:none}
-[data-testid="stRadio"]{background:var(--blue)!important;padding:4px 16px 28px!important;margin:0!important;width:100%!important}
-[data-testid="stRadio"] > label{display:none!important}
-[data-testid="stRadio"] div[role="radiogroup"]{justify-content:center!important;gap:12px!important;flex-wrap:wrap!important}
-[data-testid="stRadio"] label[data-baseweb="radio"]{
-  background:transparent!important;border-radius:999px!important;padding:10px 26px!important;margin:0!important;
-  color:var(--flesh)!important;cursor:pointer;transition:background .2s,color .2s;border:0!important;box-shadow:none!important
-}
-[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child{display:none!important}
-[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child{padding:0!important;margin:0!important}
-[data-testid="stRadio"] label[data-baseweb="radio"] p{
-  font-family:var(--disp)!important;font-weight:700!important;font-size:1.05rem!important;color:inherit!important;margin:0!important
-}
-[data-testid="stRadio"] label[data-baseweb="radio"]:hover{background:rgba(255,237,209,.2)!important}
-[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked){
-  background:var(--flesh)!important;color:var(--blue)!important
-}
+.hdr{background:var(--flesh);text-align:center;padding:30px 16px 18px}
+.hdr img{height:58px;width:auto;max-width:90%;object-fit:contain;filter:none;display:block;margin:0 auto}
+.nav-wrap{background:var(--flesh);display:flex;justify-content:center;padding:12px 16px 26px;
+  border-bottom:1px solid rgba(110,144,170,.16)}
+.nav-pill{display:inline-flex;align-items:center;gap:6px;background:#fff;padding:6px;border-radius:999px;
+  border:1.5px solid rgba(110,144,170,.2);box-shadow:0 12px 28px -18px rgba(110,144,170,.55)}
+.nav-item{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 26px;border-radius:999px;
+  font-family:var(--disp);font-weight:700;font-size:1rem;color:var(--blue)!important;text-decoration:none!important;
+  transition:background .2s,color .2s,transform .15s}
+.nav-item:hover{background:rgba(110,144,170,.12)}
+.nav-item.active{background:var(--blue);color:var(--flesh)!important;
+  box-shadow:0 8px 18px -10px rgba(110,144,170,.9)}
+.nav-item.off{pointer-events:none;opacity:.42}
 .cx{width:100%;max-width:1120px;margin:0 auto;padding:0 clamp(18px,4vw,40px);box-sizing:border-box}
 .h1{font-family:var(--disp);font-weight:700;color:var(--blue);line-height:1.06}
 .eyebrow{font-family:var(--disp);color:#9c8760;letter-spacing:.14em;text-transform:uppercase;font-size:.85rem;margin-bottom:14px}
@@ -107,9 +106,8 @@ CSS = """
 .chip{display:inline-block;margin:26px 10px 0 0;padding:9px 22px;border-radius:999px;font-family:var(--disp);font-weight:700;
   border:2px solid var(--blue);color:var(--blue)}
 .chip.off{opacity:.55}
-.hero-card{background:var(--flesh);border:2.5px solid var(--blue);border-radius:36px;padding:clamp(28px,5vw,56px);
-  display:flex;align-items:center;justify-content:center;box-shadow:0 24px 50px -28px rgba(110,144,170,.75)}
-.hero-card img{display:block;width:100%;max-width:340px;height:auto;object-fit:contain;filter:none}
+.hero-logo{display:flex;align-items:center;justify-content:center;padding:0;background:transparent;border:0;box-shadow:none}
+.hero-logo img{display:block;width:100%;max-width:360px;height:auto;object-fit:contain;filter:none}
 .sec{padding:clamp(44px,7vw,88px) 0}
 .mog{background:var(--khaki)}.mog .h1{color:var(--flesh);font-size:clamp(2rem,4.6vw,3.4rem)}.mog .sub{color:#2b2418;margin-top:14px}
 .mog-grid{display:grid;grid-template-columns:1fr 280px;gap:40px;align-items:center}
@@ -130,7 +128,7 @@ CSS = """
   font-family:var(--disp);font-weight:700;font-size:.92rem;background:var(--flesh);color:var(--blue)!important;
   text-decoration:none!important;transition:background .2s,color .2s}
 .sede-btn:hover{background:var(--blue);color:var(--flesh)!important}
-.social-box{background:var(--flesh);border-radius:32px;padding:clamp(28px,5vw,48px);text-align:center;margin-top:40px}
+.social-box{background:#fff;border-radius:32px;padding:clamp(28px,5vw,48px);text-align:center;margin-top:40px}
 .social-box .h2{font-family:var(--disp);font-weight:700;color:var(--blue);font-size:clamp(1.5rem,3.2vw,2.2rem)}
 .social-box .sub{margin:10px auto 22px}
 .ig-btn{display:inline-flex;align-items:center;gap:10px;padding:12px 26px;border-radius:999px;background:var(--blue);
@@ -162,11 +160,10 @@ a.card:hover{transform:translateY(-4px);box-shadow:0 18px 36px -20px rgba(110,14
 .pie .ig-pie{display:inline-flex;align-items:center;gap:6px;margin-top:14px;color:var(--flesh)!important;
   font-family:var(--disp);font-weight:700;font-size:.95rem;text-decoration:none!important;opacity:.92}
 .pie .ig-pie:hover{opacity:1;text-decoration:underline!important}
-@media(max-width:820px){.hero-grid,.mog-grid{grid-template-columns:1fr}.hero-card{order:-1;padding:24px}
-  .hero-card img{max-width:200px}.mog-ico{max-width:220px}.hdr img{height:42px;width:auto}}
+@media(max-width:820px){.hero-grid,.mog-grid{grid-template-columns:1fr}.hero-logo{order:-1}
+  .hero-logo img{max-width:230px}.mog-ico{max-width:220px}.hdr img{height:44px;width:auto}
+  .nav-item{padding:0 18px;font-size:.95rem}}
 """
-# La opción "Domicilios" (3.ª) queda deshabilitada mientras DOMICILIOS_ACTIVO sea False
-OFF = "" if DOMICILIOS_ACTIVO else '[data-testid="stRadio"] label[data-baseweb="radio"]:nth-child(3){pointer-events:none;opacity:.5}'
 
 
 def h(*partes: str) -> None:
@@ -193,25 +190,35 @@ def mapa_sede(titulo: str, direccion: str) -> str:
     )
 
 
-st.markdown(f"<style>{CSS}{OFF}</style>", unsafe_allow_html=True)
+pagina = st.query_params.get("p", "inicio")
+if pagina not in ("inicio", "galeria", "domicilios") or (pagina == "domicilios" and not DOMICILIOS_ACTIVO):
+    pagina = "inicio"
+
+st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
 h(f'<div class="hdr"><img src="{LOGO_H}" alt="Criolla panadería"></div>')
 
-pagina = st.radio(
-    "Navegación",
-    ["Inicio", "Galería", "Domicilios"],
-    horizontal=True,
-    label_visibility="collapsed",
-)
+# Barra de navegación estética en cápsula (sin línea roja)
+nav_items = [
+    ("inicio", "Inicio", True),
+    ("galeria", "Galería", True),
+    ("domicilios", "Domicilios", DOMICILIOS_ACTIVO),
+]
+links = []
+for slug, label, activo in nav_items:
+    cls = "nav-item" + (" active" if pagina == slug else "") + ("" if activo else " off")
+    href = f"?p={slug}" if activo else "#"
+    links.append(f'<a class="{cls}" href="{href}" target="_self">{label}</a>')
+h('<nav class="nav-wrap" aria-label="Navegación principal"><div class="nav-pill">', "".join(links), '</div></nav>')
 
 # ═══ INICIO ═══
-if pagina == "Inicio":
+if pagina == "inicio":
     h('<section class="hero"><div class="cx hero-grid"><div>',
       '<div class="eyebrow">Es hora de un pan a la Criolla</div>',
       '<div class="h1">Hacemos pan a nuestra propia manera.</div>',
       '<div class="lead">Pan de masa madre a un precio accesible, aliñado con productos naturales para ofrecer '
       'texturas y sabores que se alejan de lo europeo. Porque el pan es de todxs, todos los días.</div>',
       '<span class="chip off">Domicilios · Pronto</span></div>',
-      f'<div class="hero-card"><img src="{LOGO_HERO}" alt="Criolla panadería"></div></div></section>')
+      f'<div class="hero-logo"><img src="{LOGO_HERO}" alt="Criolla panadería"></div></div></section>')
     h('<section class="sec mog"><div class="cx mog-grid"><div><div class="h1">Mogolla a la Criolla</div>',
       '<div class="sub">En Criolla, las mogollas son la base. Tienen un proceso de fermentación de 24 horas y un '
       'horneo de 2. Aseguramos que una mordida es el balance perfecto entre suavidad y naturalidad.</div></div>',
@@ -238,7 +245,7 @@ if pagina == "Inicio":
       '<div class="sedes-grid">',
       "".join(mapa_sede(nombre, direccion) for nombre, direccion in sedes),
       '</div>',
-      '<div class="social-box" style="background:#fff">',
+      '<div class="social-box">',
       '<div class="eyebrow">Redes sociales</div>',
       '<div class="h2">Síguenos en Instagram</div>',
       '<div class="sub">Mira los panes recién salidos del horno, novedades y antojos del día.</div>',
@@ -250,7 +257,7 @@ if pagina == "Inicio":
       '<div class="s">Enriquecido con amor.</div></div></section>')
 
 # ═══ GALERÍA ═══
-elif pagina == "Galería":
+elif pagina == "galeria":
     items = cargar_galeria()
     if items:
         celdas = "".join(
@@ -267,7 +274,7 @@ elif pagina == "Galería":
       f'<div class="grid">{celdas}</div></div>')
 
 # ═══ DOMICILIOS (deshabilitada) ═══
-elif pagina == "Domicilios":
+elif pagina == "domicilios":
     h(f'<div class="cx soon"><img src="{ISO_AZUL}" alt=""><div class="h1">Domicilios</div>',
       '<div class="sub">Muy pronto llevaremos el pan hasta tu puerta.</div></div>')
 
